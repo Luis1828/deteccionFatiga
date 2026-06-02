@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Detección de Fatiga</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #111;
+            color: white;
+            padding: 20px;
+        }
+
+        main {
+            display: flex;
+            gap: 20px;
+        }
+
+        section, aside {
+            background: #1c1c1c;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        section {
+            width: 70%;
+        }
+
+        aside {
+            width: 30%;
+        }
+
+        img {
+            width: 100%;
+            border: 2px solid #444;
+        }
+
+        .niveles {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .nivel {
+            background: #2a2a2a;
+            padding: 10px;
+            flex: 1;
+        }
+
+        .contador {
+            display: flex;
+            justify-content: space-between;
+            background: #2a2a2a;
+            padding: 8px;
+            margin-bottom: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            border: 1px solid #444;
+            padding: 8px;
+            text-align: left;
+        }
+
+        th {
+            background: #333;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <section>
+            <h1>Detector de fatiga</h1>
+            <img src="{{ url_for('video_feed') }}">
+            <div class="niveles">
+                <div class="nivel">Cansancio: bostezo</div>
+                <div class="nivel">Sueño: ojos cerrados</div>
+                <div class="nivel">Detención: cabeceo</div>
+            </div>
+        </section>
+        <aside>
+            <h2>Eventos</h2>
+            <div class="contador">
+                <span>Bostezos</span>
+                <span id="count-bostezo">0</span>
+            </div>
+            <div class="contador">
+                <span>Ojos cerrados</span>
+                <span id="count-ojos">0</span>
+            </div>
+            <div class="contador">
+                <span>Cabeceos</span>
+                <span id="count-cabeceo">0</span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Evento</th>
+                        <th>Hora</th>
+                        <th>Cantidad</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-eventos">
+                    <tr>
+                        <td colspan="3">Sin eventos</td>
+                    </tr>
+                </tbody>
+            </table>
+        </aside>
+    </main>
+    <script>
+        async function cargarEventos() {
+            const respuesta = await fetch("/events");
+            const data = await respuesta.json();
+
+            document.getElementById("count-bostezo").textContent = data.counts["Bostezo"];
+            document.getElementById("count-ojos").textContent = data.counts["Ojos cerrados"];
+            document.getElementById("count-cabeceo").textContent = data.counts["Cabeceo"];
+
+            const tabla = document.getElementById("tabla-eventos");
+            tabla.innerHTML = "";
+
+            if (data.events.length === 0) {
+                tabla.innerHTML = "<tr><td colspan='3'>Sin eventos</td></tr>";
+                return;
+            }
+
+            data.events.forEach(evento => {
+                tabla.innerHTML += `
+                    <tr>
+                        <td>${evento.evento}</td>
+                        <td>${evento.hora}</td>
+                        <td>${evento.cantidad}</td>
+                    </tr>
+                `;
+            });
+        }
+        setInterval(cargarEventos, 1000);
+        cargarEventos();
+    </script>
+</body>
+</html>
